@@ -1,2 +1,7 @@
+"""Paquete del juego. main() es el punto de entrada (comando: uv run juego-poo)."""
+
+
 def main() -> None:
-    print("Hello from juego-poo!")
+    from .game import Game
+
+    Game().run()
