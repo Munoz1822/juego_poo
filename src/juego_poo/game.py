@@ -14,6 +14,10 @@ Esta vuelta (eventos -> actualizar -> dibujar) se repite 60 veces por
 segundo (Settings.FPS). Cada vuelta es un "fotograma".
 """
 
+# Path sirve para construir rutas de archivos que funcionan en Windows,
+# Mac y Linux (no hace falta escribir "\" o "/" a mano).
+from pathlib import Path
+
 import pygame
 
 from .collision_manager import CollisionManager
@@ -28,9 +32,17 @@ class Game:
     """Controla la ventana, el bucle principal y los estados del juego."""
 
     # ---------- Constantes de clase (privadas) ----------
-    __BG_COLOR = (200, 230, 255)  # azul claro de fondo
-    __GROUND_COLOR = (60, 60, 60)  # gris oscuro para la línea del suelo
-    __TEXT_COLOR = (0, 0, 0)  # negro para los textos
+    # Color de reserva: solo se usa si no se encuentra la imagen de fondo.
+    __BG_COLOR = (15, 25, 55)  # azul noche
+    __GROUND_COLOR = (170, 185, 230)  # azul claro para la línea del suelo
+    __TEXT_COLOR = (255, 255, 255)  # blanco: se lee bien sobre el cielo oscuro
+    __SHADOW_COLOR = (0, 0, 0)  # sombra negra detrás de los textos
+    __TITLE_COLOR = (255, 215, 90)  # dorado, a juego con las estrellas
+
+    # Ruta de la imagen de fondo. __file__ es la ruta de ESTE archivo
+    # (game.py), así que .parent es la carpeta src/juego_poo/.
+    __BG_IMAGE_PATH = Path(__file__).parent / "assets" / "fondo.jpg"
+
     # El suelo está 80 píxeles por encima del borde de abajo de la ventana.
     __GROUND_Y = Settings.SCREEN_HEIGHT - 80
 
@@ -49,6 +61,13 @@ class Game:
         self.__clock: pygame.time.Clock = pygame.time.Clock()
         # Fuente para escribir textos. None = fuente por defecto, tamaño 36.
         self.__font = pygame.font.Font(None, 36)
+        self.__title_font = pygame.font.Font(None, 80)  # para títulos grandes
+
+        # El fondo se prepara UNA sola vez aquí, no en cada fotograma:
+        # cargar y escalar una imagen es lento, y el bucle va a 60 FPS.
+        self.__background: pygame.Surface | None = self.__load_background()
+        # Franja semitransparente del suelo (también se crea una sola vez).
+        self.__ground_band: pygame.Surface = self.__make_ground_band()
 
         # Atributos del UML (todos privados "-"):
         self.__running: bool = True  # mientras sea True, el bucle sigue
@@ -67,6 +86,40 @@ class Game:
         # del ancho del jugador, 50) para que quede centrado de verdad.
         # "//" es división entera: 800 // 2 = 400 (sin decimales).
         return Player(Settings.SCREEN_WIDTH // 2 - 25, self.__GROUND_Y)
+
+    def __load_background(self) -> pygame.Surface | None:
+        """Carga la imagen de fondo, la ajusta a la ventana y la oscurece un poco.
+
+        Devuelve None si la imagen no existe: así el juego sigue funcionando
+        (con un color liso) aunque alguien borre o mueva el archivo.
+        """
+        try:
+            # .convert() pasa la imagen al formato de la pantalla: así se
+            # dibuja mucho más rápido en cada fotograma.
+            image = pygame.image.load(self.__BG_IMAGE_PATH).convert()
+        except (FileNotFoundError, pygame.error):
+            return None
+
+        # smoothscale estira la imagen al tamaño exacto de la ventana
+        # suavizando los bordes (si la imagen ya mide 800x600, no cambia nada).
+        size = (Settings.SCREEN_WIDTH, Settings.SCREEN_HEIGHT)
+        image = pygame.transform.smoothscale(image, size)
+
+        # Capa negra semitransparente encima: oscurece un poco el fondo para
+        # que el jugador y los objetos que caen destaquen sobre las estrellas.
+        # SRCALPHA = la superficie admite transparencia.
+        # El 4º número del color es la opacidad: 0 = invisible, 255 = opaco.
+        shade = pygame.Surface(size, pygame.SRCALPHA)
+        shade.fill((0, 0, 0, 70))
+        image.blit(shade, (0, 0))
+        return image
+
+    def __make_ground_band(self) -> pygame.Surface:
+        """Crea la franja oscura y semitransparente que hace de suelo."""
+        height = Settings.SCREEN_HEIGHT - self.__GROUND_Y  # 80 píxeles
+        band = pygame.Surface((Settings.SCREEN_WIDTH, height), pygame.SRCALPHA)
+        band.fill((5, 10, 30, 190))  # casi negro, algo transparente
+        return band
 
     # ---------- Bucle principal ----------
 
@@ -139,16 +192,25 @@ class Game:
 
     def render(self) -> None:
         """Dibuja la pantalla según el estado."""
-        # 1. Borramos el fotograma anterior pintando todo del color de fondo.
-        self.__screen.fill(self.__BG_COLOR)
+        # 1. Borramos el fotograma anterior pintando el fondo encima.
+        #    blit(imagen, (0, 0)) pega la imagen desde la esquina de arriba
+        #    a la izquierda. Si no hay imagen, usamos el color liso.
+        if self.__background is not None:
+            self.__screen.blit(self.__background, (0, 0))
+        else:
+            self.__screen.fill(self.__BG_COLOR)
 
         # 2. Dibujamos lo que toque según el estado.
         if self.__game_state == GameState.MENU:
-            self.__draw_text("JUEGO POO", 200)
-            self.__draw_text("Pulsa ESPACIO para empezar", 260)
-            self.__draw_text("Flechas: moverse   Espacio: saltar", 310)
+            # Panel oscuro detrás del texto para que se lea sobre las estrellas.
+            self.__draw_panel(pygame.Rect(140, 150, 520, 220))
+            self.__draw_text("JUEGO POO", 215, title=True)
+            self.__draw_text("Pulsa ESPACIO para empezar", 285)
+            self.__draw_text("Flechas: moverse   Espacio: saltar", 330)
         elif self.__game_state == GameState.PLAYING:
-            # Línea del suelo: de (0, suelo) a (ancho, suelo), 3 px de grosor.
+            # Suelo: primero la franja oscura (desde el suelo hasta abajo)...
+            self.__screen.blit(self.__ground_band, (0, self.__GROUND_Y))
+            # ...y encima una línea clara de 3 px que marca el borde.
             pygame.draw.line(
                 self.__screen,
                 self.__GROUND_COLOR,
@@ -167,14 +229,17 @@ class Game:
                 f"Puntos: {self.__score}   Vida: {self.__player.get_health()}"
                 f"   Escudo: {self.__player.get_shield()}"
             )
-            # font.render crea una imagen con el texto; blit la pega en (10, 10).
-            self.__screen.blit(
-                self.__font.render(hud, True, self.__TEXT_COLOR), (10, 10)
-            )
+            # font.render crea una imagen con el texto.
+            hud_surface = self.__font.render(hud, True, self.__TEXT_COLOR)
+            # El panel mide lo que mide el texto + 12 px de margen a cada lado,
+            # así se adapta aunque los puntos tengan más cifras.
+            self.__draw_panel(pygame.Rect(8, 8, hud_surface.get_width() + 24, 38))
+            self.__blit_with_shadow(hud_surface, (20, 16))
         else:  # GAME_OVER
-            self.__draw_text("GAME OVER", 220)
-            self.__draw_text(f"Puntuación: {self.__score}", 270)
-            self.__draw_text("ESPACIO para jugar otra vez, ESC para salir", 320)
+            self.__draw_panel(pygame.Rect(110, 160, 580, 210))
+            self.__draw_text("GAME OVER", 225, title=True)
+            self.__draw_text(f"Puntuación: {self.__score}", 290)
+            self.__draw_text("ESPACIO para jugar otra vez, ESC para salir", 335)
 
         # 3. Todo se ha pintado en "segundo plano"; flip() lo muestra de golpe.
         #    Así no se ve parpadear la pantalla.
@@ -198,10 +263,37 @@ class Game:
 
     # ---------- Ayudas privadas ----------
 
-    def __draw_text(self, text: str, y: int) -> None:
-        """Escribe un texto centrado horizontalmente a la altura y."""
-        surface = self.__font.render(text, True, self.__TEXT_COLOR)
+    def __draw_text(self, text: str, y: int, title: bool = False) -> None:
+        """Escribe un texto centrado horizontalmente a la altura y.
+
+        Con title=True usa la fuente grande y el color dorado.
+        """
+        font = self.__title_font if title else self.__font
+        color = self.__TITLE_COLOR if title else self.__TEXT_COLOR
+        surface = font.render(text, True, color)
         # get_rect(center=...) coloca el centro del texto en mitad de la
         # pantalla (en horizontal) y a la altura y.
         rect = surface.get_rect(center=(Settings.SCREEN_WIDTH // 2, y))
-        self.__screen.blit(surface, rect)
+        self.__blit_with_shadow(surface, rect.topleft)
+
+    def __blit_with_shadow(self, surface: pygame.Surface, pos: tuple[int, int]) -> None:
+        """Pega un texto con una sombra negra 2 px abajo a la derecha.
+
+        La sombra hace que el texto se lea aunque detrás haya estrellas.
+        """
+        # Hacemos una copia del texto pintada de negro: es la sombra.
+        shadow = surface.copy()
+        # BLEND_RGB_MULT multiplica los colores: por (0, 0, 0) todo queda
+        # negro, pero se conserva la forma de las letras.
+        shadow.fill(self.__SHADOW_COLOR, special_flags=pygame.BLEND_RGB_MULT)
+        self.__screen.blit(shadow, (pos[0] + 2, pos[1] + 2))
+        self.__screen.blit(surface, pos)
+
+    def __draw_panel(self, rect: pygame.Rect) -> None:
+        """Dibuja un rectángulo oscuro semitransparente con esquinas redondeadas."""
+        panel = pygame.Surface(rect.size, pygame.SRCALPHA)
+        # border_radius = radio de las esquinas redondeadas, en píxeles.
+        pygame.draw.rect(panel, (5, 10, 30, 170), panel.get_rect(), border_radius=16)
+        # Borde fino dorado, a juego con las estrellas del fondo.
+        pygame.draw.rect(panel, (255, 215, 90, 120), panel.get_rect(), width=2, border_radius=16)
+        self.__screen.blit(panel, rect.topleft)
