@@ -62,3 +62,52 @@ def test_colisiones():
     puntos = CollisionManager().check_collisions(p, items)
     assert puntos == 10
     assert items == [lejos]
+
+
+def _jugar_segundos(spawner: ItemSpawner, segundos: int) -> None:
+    for _ in range(segundos * Settings.FPS):
+        spawner.update()
+
+
+def test_dificultad_inicial():
+    spawner = ItemSpawner()
+    assert spawner.get_spawn_interval() == Settings.SPAWN_INTERVAL_START
+    assert spawner.get_germ_speed() == Settings.GERM_BASE_SPEED
+
+
+def test_dificultad_sube_con_el_tiempo():
+    spawner = ItemSpawner()
+    _jugar_segundos(spawner, 20)
+    assert spawner.get_elapsed_seconds() == 20
+    assert spawner.get_spawn_interval() < Settings.SPAWN_INTERVAL_START
+    assert spawner.get_germ_speed() > Settings.GERM_BASE_SPEED
+
+
+def test_dificultad_tiene_tope():
+    spawner = ItemSpawner()
+    _jugar_segundos(spawner, 600)
+    assert spawner.get_spawn_interval() == Settings.SPAWN_INTERVAL_MIN
+    assert spawner.get_germ_speed() == Settings.GERM_MAX_SPEED
+
+
+def test_germenes_nuevos_salen_mas_rapidos(monkeypatch):
+    spawner = ItemSpawner()
+    _jugar_segundos(spawner, 60)
+    # Forzamos que el siguiente objeto sea un germen.
+    monkeypatch.setattr("random.choices", lambda opciones, weights: [Germ])
+    germen = None
+    while germen is None:
+        germen = spawner.update()
+    y_antes = germen.rect.y
+    germen.fall()
+    assert germen.rect.y - y_antes == pytest.approx(spawner.get_germ_speed(), abs=1)
+    assert spawner.get_germ_speed() > Settings.GERM_BASE_SPEED
+
+
+def test_reset_vuelve_a_dificultad_inicial():
+    spawner = ItemSpawner()
+    _jugar_segundos(spawner, 60)
+    spawner.reset()
+    assert spawner.get_elapsed_seconds() == 0
+    assert spawner.get_spawn_interval() == Settings.SPAWN_INTERVAL_START
+    assert spawner.get_germ_speed() == Settings.GERM_BASE_SPEED

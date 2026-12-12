@@ -33,3 +33,15 @@ class Settings:
     # Game usa este número para que el bucle principal se repita 60 veces
     # por segundo. Más FPS = más fluido; menos FPS = el juego va más lento.
     FPS: int = 60
+
+    # ---------- Dificultad progresiva ----------
+    # Cuanto más tiempo aguanta el jugador, más rápido caen los gérmenes y
+    # más a menudo aparecen objetos. Los topes evitan que sea imposible.
+
+    GERM_BASE_SPEED: float = 4.0  # velocidad inicial de un germen (px/fotograma)
+    GERM_SPEED_INCREASE: float = 0.05  # cuánto sube cada segundo aguantado
+    GERM_MAX_SPEED: float = 9.0  # tope (se alcanza a los 100 segundos)
+
+    SPAWN_INTERVAL_START: int = 45  # fotogramas entre objetos al empezar
+    SPAWN_INTERVAL_DECREASE: float = 0.25  # fotogramas que se quitan por segundo
+    SPAWN_INTERVAL_MIN: int = 15  # tope: nunca más de 4 objetos por segundo
