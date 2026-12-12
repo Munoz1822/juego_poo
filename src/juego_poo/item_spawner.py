@@ -28,11 +28,16 @@ class ItemSpawner:
         self.__spawn_timer: int = 0
         self.__start_interval: int = spawn_interval  # en fotogramas
         self.__elapsed_frames: int = 0  # fotogramas jugados en esta partida
+        # Gérmenes de un grupo que aún no han salido (uno por fotograma).
+        self.__pending: list[Item] = []
 
     def update(self) -> Item | None:
         """Se llama en cada fotograma. Devuelve un Item cuando toca crear uno."""
         self.__elapsed_frames += 1
         self.__spawn_timer += 1
+        # Si hay gérmenes de un grupo esperando, sale el siguiente.
+        if self.__pending:
+            return self.__pending.pop(0)
         if self.__spawn_timer >= self.get_spawn_interval():
             self.__spawn_timer = 0
             return self.__create_random_item()
@@ -42,6 +47,7 @@ class ItemSpawner:
         """Pone los contadores a cero (al empezar una partida nueva)."""
         self.__spawn_timer = 0
         self.__elapsed_frames = 0
+        self.__pending = []
 
     def get_elapsed_seconds(self) -> int:
         """Segundos enteros que lleva la partida."""
@@ -70,6 +76,14 @@ class ItemSpawner:
         )
         return min(Settings.GERM_CHANCE_MAX, chance)
 
+    def get_group_chance(self) -> float:
+        """Probabilidad (en %) de que un germen venga en grupo."""
+        chance = (
+            Settings.GERM_GROUP_CHANCE_START
+            + self.get_elapsed_seconds() * Settings.GERM_GROUP_CHANCE_INCREASE
+        )
+        return min(Settings.GERM_GROUP_CHANCE_MAX, chance)
+
     def get_item_weights(self) -> list[float]:
         """Probabilidades (en %) de [comida, germen, escudo].
 
@@ -88,5 +102,26 @@ class ItemSpawner:
             [HealthyFood, Germ, ShieldItem], weights=self.get_item_weights()
         )[0]
         if tipo is Germ:
-            return Germ(x, y, speed=self.get_germ_speed())
+            return self.__create_germ_group(x, y)
         return tipo(x, y)
+
+    def __create_germ_group(self, x: int, y: int) -> Item:
+        """Crea un germen o, a veces, un grupo de 2 o 3 en fila.
+
+        Devuelve el primero; el resto se guardan en __pending y salen en los
+        fotogramas siguientes (así update() sigue devolviendo un solo Item).
+        """
+        size = 1
+        if random.random() * 100 < self.get_group_chance():
+            size = random.randint(2, Settings.GERM_GROUP_MAX_SIZE)
+
+        # Si el grupo no cabe a la derecha, lo movemos a la izquierda.
+        width = (size - 1) * Settings.GERM_GROUP_GAP + self.__ITEM_SIZE
+        x = min(x, Settings.SCREEN_WIDTH - width)
+
+        speed = self.get_germ_speed()
+        germs = [
+            Germ(x + i * Settings.GERM_GROUP_GAP, y, speed=speed) for i in range(size)
+        ]
+        self.__pending.extend(germs[1:])
+        return germs[0]

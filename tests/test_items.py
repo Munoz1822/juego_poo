@@ -1,5 +1,6 @@
 """Pruebas de los objetos que caen, el spawner y las colisiones."""
 
+import pygame
 import pytest
 
 from juego_poo.collision_manager import CollisionManager
@@ -131,3 +132,39 @@ def test_mas_germenes_con_el_tiempo():
     assert comida + germen + escudo == pytest.approx(100)
     _jugar_segundos(spawner, 600)
     assert spawner.get_item_weights()[1] == pytest.approx(Settings.GERM_CHANCE_MAX)
+
+
+def test_germen_dibujado_es_rojo_en_el_centro():
+    pantalla = pygame.Surface((100, 100))
+    germen = Germ(20, 20)
+    germen.draw(pantalla)
+    r, g, b = pantalla.get_at((germen.rect.centerx, germen.rect.bottom - 8))[:3]
+    assert r > 150 and g < 100 and b < 100  # rojo
+
+
+def test_escudo_dibujado_es_azul():
+    pantalla = pygame.Surface((100, 100))
+    escudo = ShieldItem(20, 20)
+    escudo.draw(pantalla)
+    r, g, b = pantalla.get_at((escudo.rect.centerx + 3, escudo.rect.bottom - 8))[:3]
+    assert b > 200 and r < 150  # azul
+
+
+def test_grupos_de_germenes(monkeypatch):
+    spawner = ItemSpawner(spawn_interval=5)
+    monkeypatch.setattr("random.choices", lambda opciones, weights: [Germ])
+    monkeypatch.setattr("random.random", lambda: 0.0)  # siempre grupo
+    monkeypatch.setattr("random.randint", lambda a, b: b)  # grupo grande, x máxima
+    items = [spawner.update() for _ in range(5 + Settings.GERM_GROUP_MAX_SIZE - 1)]
+    germenes = [i for i in items if i is not None]
+    assert len(germenes) == Settings.GERM_GROUP_MAX_SIZE
+    xs = [g.rect.x for g in germenes]
+    assert xs[1] - xs[0] == Settings.GERM_GROUP_GAP
+    assert max(g.rect.right for g in germenes) <= Settings.SCREEN_WIDTH
+
+
+def test_probabilidad_de_grupo_sube_con_tope():
+    spawner = ItemSpawner()
+    assert spawner.get_group_chance() == Settings.GERM_GROUP_CHANCE_START
+    _jugar_segundos(spawner, 600)
+    assert spawner.get_group_chance() == Settings.GERM_GROUP_CHANCE_MAX

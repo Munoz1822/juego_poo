@@ -51,3 +51,11 @@ class Settings:
     GERM_CHANCE_START: float = 75.0  # % de gérmenes al empezar
     GERM_CHANCE_INCREASE: float = 0.3  # % que sube cada segundo aguantado
     GERM_CHANCE_MAX: float = 92.0  # tope (se alcanza a los ~57 segundos)
+
+    # Grupos de gérmenes: a veces, en vez de uno, caen varios en fila.
+    # La probabilidad de grupo sube con el tiempo hasta un tope.
+    GERM_GROUP_CHANCE_START: float = 10.0  # % de gérmenes que salen en grupo al empezar
+    GERM_GROUP_CHANCE_INCREASE: float = 1.0  # % que sube cada segundo
+    GERM_GROUP_CHANCE_MAX: float = 50.0  # tope (a los 40 segundos)
+    GERM_GROUP_MAX_SIZE: int = 3  # un grupo tiene 2 o 3 gérmenes
+    GERM_GROUP_GAP: int = 40  # píxeles entre un germen y el siguiente del grupo
