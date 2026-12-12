@@ -59,3 +59,13 @@ class Settings:
     GERM_GROUP_CHANCE_MAX: float = 50.0  # tope (a los 40 segundos)
     GERM_GROUP_MAX_SIZE: int = 3  # un grupo tiene 2 o 3 gérmenes
     GERM_GROUP_GAP: int = 40  # píxeles entre un germen y el siguiente del grupo
+
+    # ---------- Jugador ----------
+    PLAYER_MAX_HEALTH: int = 100  # vida al empezar (y máximo de la barra)
+    PLAYER_MAX_SHIELD: int = 50  # tope de escudo (y máximo de su barra)
+
+    # ---------- HUD (marcador de arriba) ----------
+    HUD_HEIGHT: int = 44  # alto de la franja negra de arriba
+    HUD_ALPHA: int = 160  # opacidad de la franja: 0 invisible, 255 negro total
+    HUD_BAR_WIDTH: int = 170  # ancho de las barras de vida y escudo
+    HUD_BAR_HEIGHT: int = 22  # alto de las barras

@@ -64,8 +64,8 @@ class Player(GameObject):
         width: int = 50,
         height: int = 62,  # algo más alto que ancho: la nutria es alta
         speed: float = 5.0,
-        health: int = 100,
-        max_shield: int = 50,
+        health: int = Settings.PLAYER_MAX_HEALTH,
+        max_shield: int = Settings.PLAYER_MAX_SHIELD,
     ) -> None:
         """Crea al jugador de pie sobre el suelo.
 
