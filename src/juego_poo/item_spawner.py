@@ -62,11 +62,31 @@ class ItemSpawner:
         )
         return min(Settings.GERM_MAX_SPEED, speed)
 
+    def get_germ_chance(self) -> float:
+        """Porcentaje de gérmenes: sube con el tiempo hasta un tope."""
+        chance = (
+            Settings.GERM_CHANCE_START
+            + self.get_elapsed_seconds() * Settings.GERM_CHANCE_INCREASE
+        )
+        return min(Settings.GERM_CHANCE_MAX, chance)
+
+    def get_item_weights(self) -> list[float]:
+        """Probabilidades (en %) de [comida, germen, escudo].
+
+        Lo que no son gérmenes se reparte entre comida y escudo en la misma
+        proporción de siempre: 25 a 5 (es decir, 5/6 comida y 1/6 escudo).
+        """
+        germ = self.get_germ_chance()
+        rest = 100 - germ
+        return [rest * 5 / 6, germ, rest * 1 / 6]
+
     def __create_random_item(self) -> Item:
         """Elige al azar qué objeto crear y en qué posición horizontal."""
         x = random.randint(0, Settings.SCREEN_WIDTH - self.__ITEM_SIZE)
         y = -self.__ITEM_SIZE  # aparece justo por encima de la ventana
-        tipo = random.choices([HealthyFood, Germ, ShieldItem], weights=[25, 70, 5])[0]
+        tipo = random.choices(
+            [HealthyFood, Germ, ShieldItem], weights=self.get_item_weights()
+        )[0]
         if tipo is Germ:
             return Germ(x, y, speed=self.get_germ_speed())
         return tipo(x, y)

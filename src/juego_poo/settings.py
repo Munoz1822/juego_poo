@@ -45,3 +45,9 @@ class Settings:
     SPAWN_INTERVAL_START: int = 45  # fotogramas entre objetos al empezar
     SPAWN_INTERVAL_DECREASE: float = 0.25  # fotogramas que se quitan por segundo
     SPAWN_INTERVAL_MIN: int = 15  # tope: nunca más de 4 objetos por segundo
+
+    # Porcentaje de gérmenes entre los objetos que caen. Sube con el tiempo;
+    # lo que queda se reparte entre vida y escudo (25 a 5, como al principio).
+    GERM_CHANCE_START: float = 70.0  # % de gérmenes al empezar
+    GERM_CHANCE_INCREASE: float = 0.2  # % que sube cada segundo aguantado
+    GERM_CHANCE_MAX: float = 90.0  # tope (se alcanza a los 100 segundos)

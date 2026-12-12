@@ -111,3 +111,20 @@ def test_reset_vuelve_a_dificultad_inicial():
     assert spawner.get_elapsed_seconds() == 0
     assert spawner.get_spawn_interval() == Settings.SPAWN_INTERVAL_START
     assert spawner.get_germ_speed() == Settings.GERM_BASE_SPEED
+
+
+def test_probabilidades_iniciales():
+    comida, germen, escudo = ItemSpawner().get_item_weights()
+    assert germen == pytest.approx(70)
+    assert comida == pytest.approx(25)
+    assert escudo == pytest.approx(5)
+
+
+def test_mas_germenes_con_el_tiempo():
+    spawner = ItemSpawner()
+    _jugar_segundos(spawner, 50)
+    comida, germen, escudo = spawner.get_item_weights()
+    assert germen == pytest.approx(80)
+    assert comida + germen + escudo == pytest.approx(100)
+    _jugar_segundos(spawner, 600)
+    assert spawner.get_item_weights()[1] == pytest.approx(Settings.GERM_CHANCE_MAX)
