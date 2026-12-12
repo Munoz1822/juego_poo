@@ -176,3 +176,17 @@ def test_pez_dibujado_es_dorado():
     pez.draw(pantalla)
     r, g, b = pantalla.get_at(pez.rect.center)[:3]
     assert r > 200 and g > 120 and b < 100  # naranja dorado
+
+
+def test_pez_ocupa_su_hitbox():
+    """El dibujo del pez llena su rect: hay color cerca de los cuatro bordes."""
+    fondo = (0, 0, 0)
+    pantalla = pygame.Surface((100, 100))
+    pantalla.fill(fondo)
+    pez = HealthyFood(20, 20)
+    pez.draw(pantalla)
+    r = pez.rect
+    assert pantalla.get_at((r.left + 1, r.centery))[:3] != fondo  # cola
+    assert pantalla.get_at((r.right - 2, r.centery))[:3] != fondo  # cabeza
+    assert pantalla.get_at((r.centerx, r.top + 4))[:3] != fondo  # lomo
+    assert pantalla.get_at((r.centerx, r.bottom - 5))[:3] != fondo  # tripa

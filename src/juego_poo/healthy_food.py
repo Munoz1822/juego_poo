@@ -14,6 +14,7 @@ class HealthyFood(Item):
     __BELLY_COLOR = (255, 225, 140)  # tripa clara
     __EYE_COLOR = (255, 255, 255)
     __PUPIL_COLOR = (0, 0, 0)
+    __OUTLINE_COLOR = (120, 50, 10)  # marrón oscuro: contorno para que destaque
 
     def __init__(self, x: float, y: float, points: int = 10) -> None:
         super().__init__(x, y, self.__COLOR)
@@ -23,25 +24,28 @@ class HealthyFood(Item):
         return self.__points
 
     def draw(self, surface: pygame.Surface) -> None:
-        """Sobrescribe Item.draw(): dibuja un pececito mirando a la derecha."""
+        """Sobrescribe Item.draw(): dibuja un pez que ocupa todo su rect.
+
+        El dibujo llena el cuadrado de colisión (self.rect), así lo que ves
+        es justo lo que choca con la nutria.
+        """
         r = self.rect
         cy = r.centery
+        outline = self.__OUTLINE_COLOR
 
-        # 1. Cola: un triángulo a la izquierda.
-        tail = [(r.left, cy - 8), (r.left, cy + 8), (r.left + 9, cy)]
+        # 1. Cola: triángulo pegado al borde izquierdo, de arriba a abajo.
+        tail = [(r.left, r.top + 3), (r.left, r.bottom - 3), (r.left + 11, cy)]
         pygame.draw.polygon(surface, self.__FIN_COLOR, tail)
+        pygame.draw.polygon(surface, outline, tail, 2)
 
-        # 2. Cuerpo ovalado y tripa más clara.
-        body = pygame.Rect(r.left + 6, cy - 9, r.width - 6, 18)
+        # 2. Cuerpo: óvalo que llega hasta el borde derecho y casi arriba/abajo.
+        body = pygame.Rect(r.left + 7, r.top + 3, r.width - 7, r.height - 6)
         pygame.draw.ellipse(surface, self._color, body)
-        belly = pygame.Rect(body.left + 5, cy + 1, body.width - 10, 6)
+        belly = pygame.Rect(body.left + 5, cy + 2, body.width - 10, body.height // 2 - 4)
         pygame.draw.ellipse(surface, self.__BELLY_COLOR, belly)
+        pygame.draw.ellipse(surface, outline, body, 2)  # contorno oscuro
 
-        # 3. Aleta de arriba.
-        fin = [(body.centerx - 5, body.top + 2), (body.centerx + 3, body.top + 2), (body.centerx - 3, body.top - 4)]
-        pygame.draw.polygon(surface, self.__FIN_COLOR, fin)
-
-        # 4. Ojo cerca de la cabeza (a la derecha).
-        eye = (body.right - 6, cy - 2)
-        pygame.draw.circle(surface, self.__EYE_COLOR, eye, 3)
-        pygame.draw.circle(surface, self.__PUPIL_COLOR, eye, 1)
+        # 3. Ojo grande cerca de la cabeza (a la derecha).
+        eye = (body.right - 7, cy - 3)
+        pygame.draw.circle(surface, self.__EYE_COLOR, eye, 4)
+        pygame.draw.circle(surface, self.__PUPIL_COLOR, (eye[0] + 1, eye[1]), 2)
