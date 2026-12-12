@@ -39,7 +39,5 @@ class ItemSpawner:
         """Elige al azar qué objeto crear y en qué posición horizontal."""
         x = random.randint(0, Settings.SCREEN_WIDTH - self.__ITEM_SIZE)
         y = -self.__ITEM_SIZE  # aparece justo por encima de la ventana
-        tipo = random.choices(
-            [HealthyFood, Germ, ShieldItem], weights=[50, 35, 15]
-        )[0]
+        tipo = random.choices([HealthyFood, Germ, ShieldItem], weights=[25, 70, 5])[0]
         return tipo(x, y)
