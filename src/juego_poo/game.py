@@ -136,7 +136,7 @@ class Game:
         pygame.quit()
 
     def handle_events(self) -> None:
-        """Cerrar la ventana, ESC para salir, ESPACIO para empezar o saltar."""
+        """Cerrar la ventana, ESC para salir, ESPACIO para empezar, FLECHA ARRIBA para saltar."""
         # pygame.event.get() devuelve todo lo que ha pasado desde el último
         # fotograma: teclas pulsadas, clic en la X de la ventana, etc.
         for event in pygame.event.get():
@@ -145,11 +145,13 @@ class Game:
             elif event.type == pygame.KEYDOWN:  # se acaba de pulsar una tecla
                 if event.key == pygame.K_ESCAPE:
                     self.__running = False
-                elif event.key == pygame.K_SPACE:
-                    # La MISMA tecla hace cosas distintas según el estado.
+                elif event.key == pygame.K_UP:
+                    # Flecha arriba = saltar (solo mientras se juega).
                     if self.__game_state == GameState.PLAYING:
                         self.__player.jump()
-                    else:  # en MENU o GAME_OVER, espacio empieza partida
+                elif event.key == pygame.K_SPACE:
+                    # En MENU o GAME_OVER, espacio empieza partida.
+                    if self.__game_state != GameState.PLAYING:
                         self.start_game()
 
     def update(self) -> None:
@@ -206,7 +208,7 @@ class Game:
             self.__draw_panel(pygame.Rect(140, 150, 520, 220))
             self.__draw_text("JUEGO POO", 215, title=True)
             self.__draw_text("Pulsa ESPACIO para empezar", 285)
-            self.__draw_text("Flechas: moverse   Espacio: saltar", 330)
+            self.__draw_text("Flechas: moverse   Flecha arriba: saltar", 330)
         elif self.__game_state == GameState.PLAYING:
             # Suelo: primero la franja oscura (desde el suelo hasta abajo)...
             self.__screen.blit(self.__ground_band, (0, self.__GROUND_Y))

@@ -168,3 +168,11 @@ def test_probabilidad_de_grupo_sube_con_tope():
     assert spawner.get_group_chance() == Settings.GERM_GROUP_CHANCE_START
     _jugar_segundos(spawner, 600)
     assert spawner.get_group_chance() == Settings.GERM_GROUP_CHANCE_MAX
+
+
+def test_pez_dibujado_es_dorado():
+    pantalla = pygame.Surface((100, 100))
+    pez = HealthyFood(20, 20)
+    pez.draw(pantalla)
+    r, g, b = pantalla.get_at(pez.rect.center)[:3]
+    assert r > 200 and g > 120 and b < 100  # naranja dorado
