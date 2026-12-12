@@ -20,6 +20,9 @@ Recordatorio: en Pygame el eje Y crece HACIA ABAJO.
     Subir = restar a y.   Bajar = sumar a y.
 """
 
+# Path sirve para construir rutas de archivos en cualquier sistema operativo.
+from pathlib import Path
+
 import pygame
 
 from .game_object import GameObject
@@ -38,15 +41,28 @@ class Player(GameObject):
     __JUMP_STRENGTH: float = 12.0  # velocidad hacia arriba al empezar el salto
 
     # Colores en formato RGB: (rojo, verde, azul), cada uno de 0 a 255.
-    __COLOR = (60, 120, 220)  # azul
+    __COLOR = (60, 120, 220)  # azul (solo si no se encuentra la imagen)
     __SHIELD_COLOR = (250, 210, 60)  # amarillo
+
+    # ---------- Imagen del jugador (sprite) ----------
+    # "Sprite" = imagen de un personaje en un juego 2D.
+    # La nutria es un PNG con fondo transparente, en src/juego_poo/assets/.
+    __SPRITE_PATH = Path(__file__).parent / "assets" / "nutria.png"
+    __SPRITE_HEIGHT = 72  # alto en píxeles con el que se dibuja la nutria
+
+    # Las imágenes se guardan en la CLASE (no en cada objeto) para cargarlas
+    # una sola vez aunque se creen muchos jugadores (uno por partida).
+    # Empiezan en None = "todavía no se han cargado".
+    __sprite_right: pygame.Surface | None = None  # mirando a la derecha
+    __sprite_left: pygame.Surface | None = None  # la misma, volteada
+    __sprite_tried: bool = False  # ¿ya intentamos cargarla?
 
     def __init__(
         self,
         x: float,
         ground_y: float,
         width: int = 50,
-        height: int = 50,
+        height: int = 62,  # algo más alto que ancho: la nutria es alta
         speed: float = 5.0,
         health: int = 100,
         max_shield: int = 50,
@@ -71,6 +87,7 @@ class Player(GameObject):
         self.__health: int = health  # vida actual
         self.__shield: int = 0  # escudo actual (empieza sin escudo)
         self.__max_shield: int = max_shield  # tope de escudo
+        self.__facing_left: bool = False  # ¿mira a la izquierda? (para voltear la imagen)
 
     # ---------- Movimiento ----------
 
@@ -79,6 +96,13 @@ class Player(GameObject):
         # dx solo indica la dirección; _speed indica cuántos píxeles.
         # Ejemplo: dx = 1 y _speed = 5  ->  avanza 5 píxeles a la derecha.
         self._x += dx * self._speed
+
+        # Recordamos hacia dónde mira, para dibujar la nutria girada.
+        # Si dx es 0 (quieto) no cambia: sigue mirando a donde miraba.
+        if dx < 0:
+            self.__facing_left = True
+        elif dx > 0:
+            self.__facing_left = False
 
         # No dejamos que salga de la ventana.
         # max_x = la x más grande posible sin que el jugador se salga
@@ -159,12 +183,71 @@ class Player(GameObject):
 
     # ---------- Dibujo ----------
 
+    @classmethod
+    def __load_sprites(cls) -> None:
+        """Carga la nutria una sola vez y prepara sus dos versiones.
+
+        @classmethod = el método trabaja con la CLASE (cls), no con un
+        objeto concreto (self). Así las imágenes se comparten entre todos.
+        """
+        cls.__sprite_tried = True  # aunque falle, no lo volvemos a intentar
+        try:
+            image = pygame.image.load(cls.__SPRITE_PATH)
+        except (FileNotFoundError, pygame.error):
+            return  # sin imagen: draw() dibujará el rectángulo azul
+
+        try:
+            # convert_alpha() acelera el dibujo y conserva la transparencia.
+            # Solo funciona si ya hay ventana abierta; si no, seguimos sin él.
+            image = image.convert_alpha()
+        except pygame.error:
+            pass
+
+        # Escalamos manteniendo la proporción: ancho = alto × (ancho/alto original).
+        width = round(cls.__SPRITE_HEIGHT * image.get_width() / image.get_height())
+        cls.__sprite_right = pygame.transform.smoothscale(
+            image, (width, cls.__SPRITE_HEIGHT)
+        )
+        # flip(imagen, True, False) = espejo horizontal (izquierda <-> derecha).
+        cls.__sprite_left = pygame.transform.flip(cls.__sprite_right, True, False)
+
     def draw(self, surface: pygame.Surface) -> None:
-        """Dibuja un rectángulo azul; si tiene escudo, un borde amarillo."""
+        """Dibuja la nutria (girada según la dirección) y, si hay escudo, una burbuja."""
         # draw() es abstracto en GameObject: aquí Player dice CÓMO se dibuja
         # (polimorfismo: cada hija de GameObject se dibuja a su manera).
         # surface = la pantalla (o la superficie) donde se pinta.
-        pygame.draw.rect(surface, self.__COLOR, self.rect)
+
+        # La imagen se carga la primera vez que se dibuja (no en __init__),
+        # porque para cargarla bien Pygame necesita la ventana ya abierta.
+        if not Player.__sprite_tried:
+            Player.__load_sprites()
+
+        sprite = Player.__sprite_left if self.__facing_left else Player.__sprite_right
+        if sprite is None:
+            # Plan B si falta la imagen: el rectángulo azul de siempre.
+            pygame.draw.rect(surface, self.__COLOR, self.rect)
+            if self.__shield > 0:
+                pygame.draw.rect(surface, self.__SHIELD_COLOR, self.rect, width=4)
+            return
+
+        # Colocamos la nutria con los pies sobre el suelo y centrada en el
+        # rectángulo de colisiones. midbottom = punto central del borde de abajo.
+        # Ojo: la imagen es algo más grande que self.rect (50x50); las
+        # colisiones siguen usando self.rect, que queda en el cuerpo.
+        sprite_rect = sprite.get_rect(midbottom=self.rect.midbottom)
+
         if self.__shield > 0:
-            # width=4 -> solo el borde, de 4 píxeles de grosor (no relleno).
-            pygame.draw.rect(surface, self.__SHIELD_COLOR, self.rect, width=4)
+            self.__draw_shield_bubble(surface, sprite_rect)
+        surface.blit(sprite, sprite_rect)
+
+    def __draw_shield_bubble(self, surface: pygame.Surface, around: pygame.Rect) -> None:
+        """Dibuja una burbuja amarilla semitransparente alrededor de la nutria."""
+        # inflate(20, 12) = el mismo rectángulo, 20 px más ancho y 12 más alto.
+        bubble_rect = around.inflate(20, 12)
+        # Superficie con transparencia (SRCALPHA) del tamaño de la burbuja.
+        bubble = pygame.Surface(bubble_rect.size, pygame.SRCALPHA)
+        r, g, b = self.__SHIELD_COLOR
+        # El 4º número es la opacidad (0 invisible, 255 opaco).
+        pygame.draw.ellipse(bubble, (r, g, b, 45), bubble.get_rect())  # relleno suave
+        pygame.draw.ellipse(bubble, (r, g, b, 200), bubble.get_rect(), width=3)  # borde
+        surface.blit(bubble, bubble_rect)
