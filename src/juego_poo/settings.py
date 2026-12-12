@@ -38,16 +38,16 @@ class Settings:
     # Cuanto más tiempo aguanta el jugador, más rápido caen los gérmenes y
     # más a menudo aparecen objetos. Los topes evitan que sea imposible.
 
-    GERM_BASE_SPEED: float = 4.0  # velocidad inicial de un germen (px/fotograma)
-    GERM_SPEED_INCREASE: float = 0.05  # cuánto sube cada segundo aguantado
-    GERM_MAX_SPEED: float = 9.0  # tope (se alcanza a los 100 segundos)
+    GERM_BASE_SPEED: float = 5.0  # velocidad inicial de un germen (px/fotograma)
+    GERM_SPEED_INCREASE: float = 0.12  # cuánto sube cada segundo aguantado
+    GERM_MAX_SPEED: float = 12.0  # tope (se alcanza a los ~58 segundos)
 
-    SPAWN_INTERVAL_START: int = 45  # fotogramas entre objetos al empezar
-    SPAWN_INTERVAL_DECREASE: float = 0.25  # fotogramas que se quitan por segundo
-    SPAWN_INTERVAL_MIN: int = 15  # tope: nunca más de 4 objetos por segundo
+    SPAWN_INTERVAL_START: int = 40  # fotogramas entre objetos al empezar
+    SPAWN_INTERVAL_DECREASE: float = 0.5  # fotogramas que se quitan por segundo
+    SPAWN_INTERVAL_MIN: int = 10  # tope: 6 objetos por segundo (a los 60 s)
 
     # Porcentaje de gérmenes entre los objetos que caen. Sube con el tiempo;
     # lo que queda se reparte entre vida y escudo (25 a 5, como al principio).
-    GERM_CHANCE_START: float = 70.0  # % de gérmenes al empezar
-    GERM_CHANCE_INCREASE: float = 0.2  # % que sube cada segundo aguantado
-    GERM_CHANCE_MAX: float = 90.0  # tope (se alcanza a los 100 segundos)
+    GERM_CHANCE_START: float = 75.0  # % de gérmenes al empezar
+    GERM_CHANCE_INCREASE: float = 0.3  # % que sube cada segundo aguantado
+    GERM_CHANCE_MAX: float = 92.0  # tope (se alcanza a los ~57 segundos)
