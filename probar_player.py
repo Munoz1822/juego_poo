@@ -1,7 +1,7 @@
 """Prueba visual del Player (todavía no es el juego completo).
 
 Ejecutar con: uv run python probar_player.py
-Flechas para moverse, espacio para saltar, D para recibir daño,
+Flechas para moverse, flecha arriba para saltar, D para recibir daño,
 S para recargar escudo. Cierra la ventana para salir.
 """
 
@@ -25,7 +25,7 @@ while corriendo:
         if evento.type == pygame.QUIT:
             corriendo = False
         elif evento.type == pygame.KEYDOWN:
-            if evento.key == pygame.K_SPACE:
+            if evento.key == pygame.K_UP:
                 jugador.jump()
             elif evento.key == pygame.K_d:
                 jugador.take_damage(10)

@@ -38,6 +38,11 @@ class Game:
     __TEXT_COLOR = (255, 255, 255)  # blanco: se lee bien sobre el cielo oscuro
     __SHADOW_COLOR = (0, 0, 0)  # sombra negra detrás de los textos
     __TITLE_COLOR = (255, 215, 90)  # dorado, a juego con las estrellas
+    # Colores de las barras del HUD.
+    __HEALTH_HIGH_COLOR = (70, 200, 90)  # verde
+    __HEALTH_MID_COLOR = (240, 200, 50)  # amarillo
+    __HEALTH_LOW_COLOR = (230, 60, 60)  # rojo
+    __SHIELD_BAR_COLOR = (70, 170, 255)  # azul, como la poción de escudo
 
     # Ruta de la imagen de fondo. __file__ es la ruta de ESTE archivo
     # (game.py), así que .parent es la carpeta src/juego_poo/.
@@ -62,12 +67,18 @@ class Game:
         # Fuente para escribir textos. None = fuente por defecto, tamaño 36.
         self.__font = pygame.font.Font(None, 36)
         self.__title_font = pygame.font.Font(None, 80)  # para títulos grandes
+        self.__bar_font = pygame.font.Font(None, 26)  # números dentro de las barras
 
         # El fondo se prepara UNA sola vez aquí, no en cada fotograma:
         # cargar y escalar una imagen es lento, y el bucle va a 60 FPS.
         self.__background: pygame.Surface | None = self.__load_background()
         # Franja semitransparente del suelo (también se crea una sola vez).
         self.__ground_band: pygame.Surface = self.__make_ground_band()
+        # Franja negra semitransparente del HUD (se crea una sola vez).
+        self.__hud_band = pygame.Surface(
+            (Settings.SCREEN_WIDTH, Settings.HUD_HEIGHT), pygame.SRCALPHA
+        )
+        self.__hud_band.fill((0, 0, 0, Settings.HUD_ALPHA))
 
         # Atributos del UML (todos privados "-"):
         self.__running: bool = True  # mientras sea True, el bucle sigue
@@ -136,7 +147,7 @@ class Game:
         pygame.quit()
 
     def handle_events(self) -> None:
-        """Cerrar la ventana, ESC para salir, ESPACIO para empezar o saltar."""
+        """Cerrar la ventana, ESC para salir, ESPACIO para empezar, FLECHA ARRIBA para saltar."""
         # pygame.event.get() devuelve todo lo que ha pasado desde el último
         # fotograma: teclas pulsadas, clic en la X de la ventana, etc.
         for event in pygame.event.get():
@@ -145,11 +156,13 @@ class Game:
             elif event.type == pygame.KEYDOWN:  # se acaba de pulsar una tecla
                 if event.key == pygame.K_ESCAPE:
                     self.__running = False
-                elif event.key == pygame.K_SPACE:
-                    # La MISMA tecla hace cosas distintas según el estado.
+                elif event.key == pygame.K_UP:
+                    # Flecha arriba = saltar (solo mientras se juega).
                     if self.__game_state == GameState.PLAYING:
                         self.__player.jump()
-                    else:  # en MENU o GAME_OVER, espacio empieza partida
+                elif event.key == pygame.K_SPACE:
+                    # En MENU o GAME_OVER, espacio empieza partida.
+                    if self.__game_state != GameState.PLAYING:
                         self.start_game()
 
     def update(self) -> None:
@@ -206,7 +219,7 @@ class Game:
             self.__draw_panel(pygame.Rect(140, 150, 520, 220))
             self.__draw_text("JUEGO POO", 215, title=True)
             self.__draw_text("Pulsa ESPACIO para empezar", 285)
-            self.__draw_text("Flechas: moverse   Espacio: saltar", 330)
+            self.__draw_text("Flechas: moverse   Flecha arriba: saltar", 330)
         elif self.__game_state == GameState.PLAYING:
             # Suelo: primero la franja oscura (desde el suelo hasta abajo)...
             self.__screen.blit(self.__ground_band, (0, self.__GROUND_Y))
@@ -223,18 +236,7 @@ class Game:
                 item.draw(self.__screen)
             self.__player.draw(self.__screen)
 
-            # HUD = marcador de arriba a la izquierda.
-            # Usamos los getters porque la vida y el escudo son privados.
-            hud = (
-                f"Puntos: {self.__score}   Vida: {self.__player.get_health()}"
-                f"   Escudo: {self.__player.get_shield()}"
-            )
-            # font.render crea una imagen con el texto.
-            hud_surface = self.__font.render(hud, True, self.__TEXT_COLOR)
-            # El panel mide lo que mide el texto + 12 px de margen a cada lado,
-            # así se adapta aunque los puntos tengan más cifras.
-            self.__draw_panel(pygame.Rect(8, 8, hud_surface.get_width() + 24, 38))
-            self.__blit_with_shadow(hud_surface, (20, 16))
+            self.__draw_hud()
         else:  # GAME_OVER
             self.__draw_panel(pygame.Rect(110, 160, 580, 210))
             self.__draw_text("GAME OVER", 225, title=True)
@@ -262,6 +264,75 @@ class Game:
         self.__items = [item for item in self.__items if not item.is_off_screen()]
 
     # ---------- Ayudas privadas ----------
+
+    def __draw_hud(self) -> None:
+        """Marcador de arriba: franja negra con puntos, vida y escudo en barras."""
+        # 1. Franja negra semitransparente: se lee bien, pero se ve el fondo.
+        self.__screen.blit(self.__hud_band, (0, 0))
+
+        # 2. Puntos a la izquierda.
+        bar_y = (Settings.HUD_HEIGHT - Settings.HUD_BAR_HEIGHT) // 2
+        score = self.__font.render(f"Puntos: {self.__score}", True, self.__TEXT_COLOR)
+        self.__blit_with_shadow(score, (14, (Settings.HUD_HEIGHT - score.get_height()) // 2))
+
+        # 3. Barras a la derecha: vida y escudo (usamos los getters porque
+        #    la vida y el escudo del jugador son privados).
+        health = self.__player.get_health()
+        right = Settings.SCREEN_WIDTH - 14
+        shield_x = right - Settings.HUD_BAR_WIDTH
+        health_x = shield_x - 30 - Settings.HUD_BAR_WIDTH
+        self.__draw_bar(
+            health_x, bar_y, health, Settings.PLAYER_MAX_HEALTH,
+            self.__health_color(health), "+",
+        )
+        self.__draw_bar(
+            shield_x, bar_y, self.__player.get_shield(), Settings.PLAYER_MAX_SHIELD,
+            self.__SHIELD_BAR_COLOR, "",
+        )
+
+    def __health_color(self, health: int) -> tuple[int, int, int]:
+        """Verde con mucha vida, amarillo a media vida y rojo con poca."""
+        fraction = health / Settings.PLAYER_MAX_HEALTH
+        if fraction > 0.5:
+            return self.__HEALTH_HIGH_COLOR
+        if fraction > 0.25:
+            return self.__HEALTH_MID_COLOR
+        return self.__HEALTH_LOW_COLOR
+
+    def __draw_bar(
+        self, x: int, y: int, value: int, maximum: int,
+        color: tuple[int, int, int], icon: str,
+    ) -> None:
+        """Dibuja una barra rellena según value/maximum con el número dentro.
+
+        icon "+" = cruz de vida; "" = escudo (se dibuja un rombo).
+        """
+        w, h = Settings.HUD_BAR_WIDTH, Settings.HUD_BAR_HEIGHT
+        back = pygame.Rect(x, y, w, h)
+
+        # Fondo gris oscuro (la parte "vacía" de la barra).
+        pygame.draw.rect(self.__screen, (40, 40, 50), back, border_radius=4)
+        # Relleno: tan ancho como la proporción de vida/escudo que queda.
+        fill_width = int(w * max(0, min(value, maximum)) / maximum)
+        if fill_width > 0:
+            fill = pygame.Rect(x, y, fill_width, h)
+            pygame.draw.rect(self.__screen, color, fill, border_radius=4)
+        pygame.draw.rect(self.__screen, (230, 230, 230), back, width=2, border_radius=4)
+
+        # Icono a la izquierda de la barra.
+        icon_center = (x - 13, y + h // 2)
+        if icon == "+":  # cruz de vida
+            pygame.draw.rect(self.__screen, color, (icon_center[0] - 3, icon_center[1] - 9, 6, 18))
+            pygame.draw.rect(self.__screen, color, (icon_center[0] - 9, icon_center[1] - 3, 18, 6))
+        else:  # rombo de escudo
+            cx, cy = icon_center
+            pygame.draw.polygon(
+                self.__screen, color, [(cx, cy - 10), (cx + 8, cy), (cx, cy + 10), (cx - 8, cy)]
+            )
+
+        # Número centrado dentro de la barra, con sombra para que se lea.
+        number = self.__bar_font.render(str(value), True, self.__TEXT_COLOR)
+        self.__blit_with_shadow(number, number.get_rect(center=back.center).topleft)
 
     def __draw_text(self, text: str, y: int, title: bool = False) -> None:
         """Escribe un texto centrado horizontalmente a la altura y.

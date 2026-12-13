@@ -74,3 +74,13 @@ def test_muere_sin_vida():
     p.take_damage(150)
     assert p.get_health() == 0
     assert p.is_dead()
+
+
+def test_maximos_del_hud_coinciden_con_el_jugador():
+    from juego_poo.player import Player
+    from juego_poo.settings import Settings
+
+    p = Player(0, 500)
+    assert p.get_health() == Settings.PLAYER_MAX_HEALTH
+    p.recharge_shield(10_000)
+    assert p.get_shield() == Settings.PLAYER_MAX_SHIELD

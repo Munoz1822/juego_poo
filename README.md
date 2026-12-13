@@ -16,7 +16,7 @@ uv sync
 uv run python main.py
 ```
 
-Controles: flechas para moverse, ESPACIO para empezar y saltar, ESC para salir.
+Controles: flechas izquierda/derecha para moverse, FLECHA ARRIBA para saltar, ESPACIO para empezar, ESC para salir.
 
 ## Pruebas
 

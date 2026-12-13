@@ -48,7 +48,7 @@ class Player(GameObject):
     # "Sprite" = imagen de un personaje en un juego 2D.
     # La nutria es un PNG con fondo transparente, en src/juego_poo/assets/.
     __SPRITE_PATH = Path(__file__).parent / "assets" / "nutria.png"
-    __SPRITE_HEIGHT = 72  # alto en píxeles con el que se dibuja la nutria
+    __SPRITE_HEIGHT = 110  # alto en píxeles con el que se dibuja la nutria
 
     # Las imágenes se guardan en la CLASE (no en cada objeto) para cargarlas
     # una sola vez aunque se creen muchos jugadores (uno por partida).
@@ -62,10 +62,10 @@ class Player(GameObject):
         x: float,
         ground_y: float,
         width: int = 50,
-        height: int = 62,  # algo más alto que ancho: la nutria es alta
+        height: int = 80,  # algo más alto que ancho: la nutria es alta
         speed: float = 5.0,
-        health: int = 100,
-        max_shield: int = 50,
+        health: int = Settings.PLAYER_MAX_HEALTH,
+        max_shield: int = Settings.PLAYER_MAX_SHIELD,
     ) -> None:
         """Crea al jugador de pie sobre el suelo.
 
@@ -203,11 +203,13 @@ class Player(GameObject):
         except pygame.error:
             pass
 
-        # Escalamos manteniendo la proporción: ancho = alto × (ancho/alto original).
-        width = round(cls.__SPRITE_HEIGHT * image.get_width() / image.get_height())
-        cls.__sprite_right = pygame.transform.smoothscale(
-            image, (width, cls.__SPRITE_HEIGHT)
-        )
+        # La imagen ya viene guardada con el alto exacto (__SPRITE_HEIGHT), así
+        # no se reescala y se ve nítida. Si alguien cambia el número o la
+        # imagen, la escalamos manteniendo la proporción: ancho = alto × (ancho/alto).
+        if image.get_height() != cls.__SPRITE_HEIGHT:
+            width = round(cls.__SPRITE_HEIGHT * image.get_width() / image.get_height())
+            image = pygame.transform.smoothscale(image, (width, cls.__SPRITE_HEIGHT))
+        cls.__sprite_right = image
         # flip(imagen, True, False) = espejo horizontal (izquierda <-> derecha).
         cls.__sprite_left = pygame.transform.flip(cls.__sprite_right, True, False)
 
