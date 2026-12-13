@@ -1,0 +1,206 @@
+==================================================================================================================================================================
+  UML DEL JUEGO POO (Python + Pygame) - diagrama de clases corregido
+  Hecho a partir del código actual de src/juego_poo (rama munoz, último commit 6f38731), 13/12/2026
+  Abre este archivo con la fuente monoespaciada y SIN ajuste de línea (Bloc de notas: Formato > Ajuste de línea desactivado; en VS Code: Alt+Z).
+==================================================================================================================================================================
+
+  LEYENDA
+  -------
+    +  público   (en Python: nombre)            {static}    atributo o método de clase
+    #  protegido (en Python: _nombre)           {abstract}  método abstracto (@abstractmethod)
+    -  privado   (en Python: __nombre)          <<...>>     estereotipo
+
+    Hija ------------△ Padre      herencia (generalización): el triángulo está en el padre
+    Todo ◆----------> Parte        composición: Game crea la parte y esta vive mientras vive Game
+    Todo ◇----------> Parte        agregación: Game tiene una lista de Items que entran y salen
+    A    ----------->  B           asociación dirigida (A guarda un atributo de tipo B)
+    A    ...........>  B           dependencia <<use>> / <<create>> (A usa o crea B, no lo guarda)
+    Un "+" donde se cruzan dos líneas es solo un cruce, no une las líneas.
+
+    +-----------------------------------------------------------+                                   +----------------------------------------------------+
+    |                            Game                           |                                   |                    <<utility>>                     |
+    +-----------------------------------------------------------+         +-----------------+       |                      Settings                      |
+    | - BG_COLOR: tuple = (15,25,55)            {static}        |         | <<enumeration>> |       +----------------------------------------------------+
+    | - GROUND_COLOR: tuple = (170,185,230)     {static}        |         |    GameState    |       | + SCREEN_WIDTH: int = 800                 {static} |
+    | - TEXT_COLOR: tuple = (255,255,255)       {static}        |         +-----------------+       | + SCREEN_HEIGHT: int = 600                {static} |
+    | - SHADOW_COLOR: tuple = (0,0,0)           {static}        | 1   1   | MENU            |       | + FPS: int = 60                           {static} |
+    | - TITLE_COLOR: tuple = (255,215,90)       {static}        |-------->| PLAYING         |       | + GERM_BASE_SPEED: float = 5.0            {static} |
+    | - HEALTH_HIGH_COLOR: tuple = (70,200,90)  {static}        |         | GAME_OVER       |       | + GERM_SPEED_INCREASE: float = 0.12       {static} |
+    | - HEALTH_MID_COLOR: tuple = (240,200,50)  {static}        |         +-----------------+       | + GERM_MAX_SPEED: float = 12.0            {static} |
+    | - HEALTH_LOW_COLOR: tuple = (230,60,60)   {static}        |                                   | + SPAWN_INTERVAL_START: int = 40          {static} |
+    | - SHIELD_BAR_COLOR: tuple = (70,170,255)  {static}        |                                   | + SPAWN_INTERVAL_DECREASE: float = 0.5    {static} |
+    | - BG_IMAGE_PATH: Path = assets/fondo.jpg  {static}        |                                   | + SPAWN_INTERVAL_MIN: int = 10            {static} |
+    | - GROUND_Y: int = SCREEN_HEIGHT - 80      {static}        |                                   | + GERM_CHANCE_START: float = 75.0         {static} |
+    | - screen: Surface                                         |                                   | + GERM_CHANCE_INCREASE: float = 0.3       {static} |
+    | - clock: Clock                                            |                                   | + GERM_CHANCE_MAX: float = 92.0           {static} |
+    | - font: Font                                              |                                   | + GERM_GROUP_CHANCE_START: float = 10.0   {static} |
+    | - title_font: Font                                        |                                   | + GERM_GROUP_CHANCE_INCREASE: float = 1.0 {static} |
+    | - bar_font: Font                                          |                                   | + GERM_GROUP_CHANCE_MAX: float = 50.0     {static} |
+    | - background: Surface | None                              |           <<use>>                 | + GERM_GROUP_MAX_SIZE: int = 3            {static} |
+    | - ground_band: Surface                                    |..................................>| + GERM_GROUP_GAP: int = 40                {static} |
+    | - hud_band: Surface                                       |                                   | + PLAYER_MAX_HEALTH: int = 100            {static} |
+    | - running: bool = True                                    |                                   | + PLAYER_MAX_SHIELD: int = 50             {static} |
+    | - score: int = 0                                          |                                   | + HUD_HEIGHT: int = 44                    {static} |
+    | - game_state: GameState = MENU                            |                                   | + HUD_ALPHA: int = 160                    {static} |
+    | - player: Player                                          |                                   | + HUD_BAR_WIDTH: int = 170                {static} |
+    | - item_spawner: ItemSpawner                               |                                   | + HUD_BAR_HEIGHT: int = 22                {static} |
+    | - items: list[Item]                                       |                                   +----------------------------------------------------+
+    | - collision_manager: CollisionManager                     |                                                              ^
+    +-----------------------------------------------------------+                                                              :
+    | + Game()                                                  |                                                              : <<use>>
+    | + run(): void                                             |                                                              :
+    | + handle_events(): void                                   |                                                              :
+    | + update(): void                                          |                                                              :
+    | + render(): void                                          |                                        +-------------------------------------------+
+    | + start_game(): void                                      |                                        |                <<factory>>                |
+    | + remove_offscreen_items(): void                          |                                        |                ItemSpawner                |
+    | - new_player(): Player                                    |                                        +-------------------------------------------+
+    | - load_background(): Surface | None                       |                                        | - ITEM_SIZE: int = 30  {static}           |
+    | - make_ground_band(): Surface                             |  1                                 1   | - spawn_timer: int = 0                    |
+    | - draw_hud(): void                                        |◆-------------------------------------->| - start_interval: int = 40                |
+    | - health_color(health: int): tuple                        |                                        | - elapsed_frames: int = 0                 |
+    | - draw_bar(x: int, y: int, value: int, maximum: int,      |                                        | - pending: list[Item]                     |
+1   |            color: tuple, icon: str): void                 |                                        +-------------------------------------------+
+  +◆| - draw_text(text: str, y: int, title: bool = False): void |                                        | + ItemSpawner(spawn_interval: int = 40)   |
+  | | - blit_with_shadow(surface: Surface, pos: tuple): void    |                                        | + update(): Item | None                   |
+  | | - draw_panel(rect: Rect): void                            |                                        | + reset(): void                           |
+  | +-----------------------------------------------------------+                                        | + get_elapsed_seconds(): int              |
+  |                 ◆                                       ◇                                            | + get_spawn_interval(): int               |
+  |                 | 1                                     | 1                                          | + get_germ_speed(): float                 |
+  |                 |                                       |                                            | + get_germ_chance(): float                |
+  |                 |                                       |                                            | + get_group_chance(): float               |
+  |                 | 1                                     |                                            | + get_item_weights(): list[float]         |
+  |                 v                                       |                                            | - create_random_item(): Item              |
+  |     +------------------------------------+              |                                            | - create_germ_group(x: int, y: int): Item |
+  |     |          CollisionManager          |              |                                            +-------------------------------------------+
+  |     +------------------------------------+              |                                                                                    :
+  |     +------------------------------------+  <<use>>     |                                                                                    :
+  |     | + check_collisions(player: Player, |..............+..............................                                                      :
+  |     |       items: list[Item]): int      |              |                             :                                                      :
+  |     +------------------------------------+              +-----------------------------+---------+                                            :
+  |            :                                                                          :         |                                            :
+  |            :                                                                          :         |                                            :
+  |            :                                                                          :         |                                            :
+  |            :                                                                          :         |                                            :
+  |            :                                                                          :         |                                            :
+  |            :                        +----------------------------------------------+  :         |                                            :
+  |            :                        |                 <<abstract>>                 |  :         |                                            :
+  |            :                        |                  GameObject                  |  :         |                                            :
+  |            :                        +----------------------------------------------+  :         |                                            :
+  |            :                        | # x: float                                   |  :         |                                            :
+  |            :                        | # y: float                                   |  :         |                                            :
+  |            : <<use>>                | # speed: float                               |  :         |                                            :
+  |            :                        | + rect: Rect                                 |  :         |                                            :
+  |            :                        +----------------------------------------------+  :         |                                            :
+  |            :                        | + GameObject(x: float, y: float, width: int, |  :         |                                            :
+  |            :                        |              height: int, speed: float)      |  :         |                                            :
+  |            :                        | # update_rect(): void                        |  :         |                                            :
+  |            :                        | + {abstract} draw(surface: Surface): void    |  :         |                                            :
+  |            :                        +----------------------------------------------+  :         |                                            :
+  |            :                                                △                         :         |                                            :
+  |            :                                                |                         :         |                                            :
+  |            :                                                |                         :         |                                            :
+  |            :              +---------------------------------+---------------+         :         | 0..*                                       :
+  |            :              |                                                 |         :         |                                            :
+  |            v              |                                                 |         v         v                                            :
+  | +--------------------------------------------------+              +------------------------------------------------+                         :
+  | |                      Player                      |              |                  <<abstract>>                  |                         :
+  | +--------------------------------------------------+              |                      Item                      |                         :
+  | | - GRAVITY: float = 0.6               {static}    |              +------------------------------------------------+                         :
+  | | - JUMP_STRENGTH: float = 12.0        {static}    |              | # color: tuple                                 |                         : <<create>>
+  | | - COLOR: tuple = (60,120,220)        {static}    |  <<use>>     +------------------------------------------------+                         : HealthyFood
+  | | - SHIELD_COLOR: tuple = (250,210,60) {static}    |<.............| + Item(x: float, y: float, color: tuple,       |                         : Germ
+  | | - SPRITE_PATH: Path = assets/nutria.png {static} |              |        size: int = 30, speed: float = 3.0)     |                         : ShieldItem
+  | | - SPRITE_HEIGHT: int = 72            {static}    |              | + fall(): void                                 |                         :
+  | | - sprite_right: Surface | None       {static}    |              | + is_off_screen(): bool                        |                         :
+  | | - sprite_left: Surface | None        {static}    |              | + draw(surface: Surface): void                 |                         :
+  | | - sprite_tried: bool = False         {static}    |              | + {abstract} apply_effect(player: Player): int |                         :
+1 | | - ground_y: float                                |              +------------------------------------------------+                         :
+  | | - velocity_y: float = 0.0                        |                        △                                                                :
+  +>| - on_ground: bool = True                         |                        |                                                                :
+    | - health: int = 100                              |                        |                                                                :
+    | - shield: int = 0                                |                        |                                                                :
+    | - max_shield: int = 50                           |                        |                                                                :
+    | - facing_left: bool = False                      |                        |                                                                :
+    +--------------------------------------------------+                        |                                                                :
+    | + Player(x: float, ground_y: float,              |                        |                                                                :
+    |          width: int = 50, height: int = 62,      |                        |                                                                :
+    |          speed: float = 5.0, health: int = 100,  |                        |                                                                :
+    |          max_shield: int = 50)                   |                        |                                                                :
+    | + move(dx: int): void                            |                        |                                                                :
+    | + jump(): void                                   |                        |                                                                :
+    | + apply_gravity(): void                          |                        |                                                                :
+    | + take_damage(amount: int): void                 |                        |                                                                :
+    | + recharge_shield(amount: int): void             |                        |                                                                :
+    | + is_dead(): bool                                |                        |                                                                :
+    | + get_health(): int                              |                        |                                                                :
+    | + get_shield(): int                              |                        |                                                                :
+    | + draw(surface: Surface): void                   |                        |                                                                :
+    | - {static} load_sprites(): void                  |                        |                                                                :
+    | - draw_shield_bubble(surface: Surface,           |                        |                                                                :
+    |                      around: Rect): void         |                        |                                                                :
+    +--------------------------------------------------+                        |                                                                :
+                                                                                |                                                                :
+                         +-----------------------------------------------+------+---------------------------------------+                        :
+                         |                                               |                                              |                        :
+                         |         +.....................................+.........+....................................+.........+..............+
+                         |         v                                     |         v                                    |         v
+    +-----------------------------------------+     +----------------------------------------+     +-----------------------------------------+
+    |               HealthyFood               |     |                  Germ                  |     |                ShieldItem               |
+    +-----------------------------------------+     +----------------------------------------+     +-----------------------------------------+
+    | - COLOR: tuple = (255,170,50)  {static} |     | - COLOR: tuple = (220,50,50)  {static} |     | - COLOR: tuple = (70,170,255)  {static} |
+    | - FIN_COLOR: tuple             {static} |     | - SPIKE_COLOR: tuple          {static} |     | - GLASS_COLOR: tuple           {static} |
+    | - BELLY_COLOR: tuple           {static} |     | - EYE_COLOR: tuple            {static} |     | - CORK_COLOR: tuple            {static} |
+    | - EYE_COLOR: tuple             {static} |     | - PUPIL_COLOR: tuple          {static} |     | - SHINE_COLOR: tuple           {static} |
+    | - PUPIL_COLOR: tuple           {static} |     | - SPIKES: int = 8             {static} |     | - shield_amount: int = 25               |
+    | - OUTLINE_COLOR: tuple         {static} |     | - damage: int = 20                     |     +-----------------------------------------+
+    | - points: int = 10                      |     +----------------------------------------+     | + ShieldItem(x: float, y: float,        |
+    +-----------------------------------------+     | + Germ(x: float, y: float,             |     |              shield_amount: int = 25)   |
+    | + HealthyFood(x: float, y: float,       |     |        damage: int = 20,               |     | + apply_effect(player: Player): int     |
+    |               points: int = 10)         |     |        speed: float = 5.0)             |     | + draw(surface: Surface): void          |
+    | + apply_effect(player: Player): int     |     | + apply_effect(player: Player): int    |     +-----------------------------------------+
+    | + draw(surface: Surface): void          |     | + draw(surface: Surface): void         |
+    +-----------------------------------------+     +----------------------------------------+
+
+
+  NOTAS DEL DIAGRAMA
+  ------------------
+  * Settings es <<utility>>: solo constantes, nunca se instancia. Además de Game e ItemSpawner (dibujadas),
+    también la usan (..> <<use>>) Player, Item y Germ. No se dibujan esas flechas para no llenar el diagrama.
+  * ItemSpawner <<factory>> controla la dificultad por tiempo (segundos = elapsed_frames // FPS):
+        - velocidad de los gérmenes:  5.0 + 0.12 por segundo, tope 12.0
+        - intervalo entre objetos:    40 fotogramas - 0.5 por segundo, mínimo 10
+        - % de gérmenes:              75 % + 0.3 por segundo, tope 92 %
+        - el resto se reparte 5/6 comida (HealthyFood) y 1/6 escudo (ShieldItem)
+        - grupos de gérmenes:         10 % + 1 por segundo, tope 50 %; grupos de 2 o 3, separados 40 px
+          (el primero se devuelve y los demás esperan en "pending" y salen en los fotogramas siguientes)
+  * Polimorfismo: Item.draw() dibuja un círculo, pero HealthyFood (pez dorado), Germ (virus con pinchos) y
+    ShieldItem (poción azul) lo sobrescriben. Player dibuja la nutria (assets/nutria.png) y, si tiene escudo,
+    una burbuja; si falta la imagen, un rectángulo azul.
+  * Player.take_damage(): el escudo absorbe primero y el resto se resta de la vida (mínimo 0).
+  * Game: ESPACIO empieza partida (MENU / GAME_OVER -> PLAYING), FLECHA ARRIBA salta, flechas izq./der. mueven,
+    ESC sale. Si player.is_dead() pasa a GAME_OVER.
+  * Punto de entrada: main.py -> juego_poo.main() -> Game().run()
+
+
+  CORRECCIONES RESPECTO AL DRAWIO ORIGINAL (uml_juego(final).drawio)
+  ------------------------------------------------------------------
+   1. Settings: además de SCREEN_WIDTH/HEIGHT y FPS, ahora tiene las constantes de dificultad (gérmenes,
+      intervalo, probabilidades, grupos), las del jugador (PLAYER_MAX_HEALTH/SHIELD) y las del HUD.
+      Se quita también la errata "FPS: int." (con punto).
+   2. ItemSpawner: spawn_interval pasa a ser start_interval, y se añaden elapsed_frames, pending y los
+      métodos get_elapsed_seconds, get_spawn_interval, get_germ_speed, get_germ_chance, get_group_chance,
+      get_item_weights y create_germ_group.
+   3. Germ: el constructor recibe speed (la decide ItemSpawner según el tiempo) y sobrescribe draw().
+   4. HealthyFood y ShieldItem: sobrescriben draw() y tienen sus constantes de color. Errata corregida:
+      "shield_amount:int" -> "shield_amount: int".
+   5. Player: añadidos facing_left, la imagen (SPRITE_PATH, SPRITE_HEIGHT, sprite_right, sprite_left,
+      sprite_tried), load_sprites() y draw_shield_bubble(). Alto por defecto 62.
+   6. Game: añadidos title_font, bar_font, background, ground_band, hud_band, los colores y los métodos
+      privados new_player, load_background, make_ground_band, draw_hud, health_color, draw_bar, draw_text,
+      blit_with_shadow y draw_panel.
+   7. GameObject: añadido # update_rect(). Item: añadido # color.
+   8. Añadidos los constructores de todas las clases con sus valores por defecto.
+   9. Añadidas las dependencias <<create>> de ItemSpawner hacia las tres clases concretas.
+  10. Las relaciones que ya había (herencias, composiciones de Game, Game ◇ 0..* Item, Game -> GameState,
+      los <<use>>) eran correctas y se mantienen.
